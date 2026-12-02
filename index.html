@@ -1,834 +1,255 @@
-
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#111820">
-<title>Visita 3D · Salón contemporáneo</title>
-
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050812">
+<title>ORACLE · Immersive 3D Tour</title>
 <style>
-:root{color-scheme:dark}
+@import url('https://fonts.cdnfonts.com/css/product-sans');
+:root{color-scheme:dark;--ink:#f4f7ff;--muted:#aab8d0;--glass:rgba(14,22,42,.62);--line:rgba(195,225,255,.24)}
 *{box-sizing:border-box}
-html,body{
- margin:0;width:100%;height:100%;overflow:hidden;
- background:#111820;
- font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif
-}
-canvas{display:block;width:100%;height:100%;touch-action:none}
-
-#hud{
- position:fixed;inset:0;pointer-events:none;color:#f5f3ed
-}
-#top{
- position:absolute;left:clamp(16px,4vw,42px);
- top:clamp(16px,4vw,34px);
- text-shadow:0 2px 16px #0008
-}
-#eyebrow{
- font-size:10px;letter-spacing:.24em;
- text-transform:uppercase;color:#d7c4a0
-}
-h1{
- font-weight:350;letter-spacing:.025em;
- font-size:clamp(22px,4vw,38px);margin:8px 0 5px
-}
-#sub{
- font-size:12px;color:#e2e0daaa;letter-spacing:.06em
-}
-#controls{
- position:absolute;left:50%;bottom:clamp(16px,4vh,34px);
- transform:translateX(-50%);
- display:flex;gap:9px;pointer-events:auto;
- align-items:center;background:#111820bb;
- border:1px solid #ffffff22;border-radius:18px;
- padding:8px;backdrop-filter:blur(18px);
- box-shadow:0 10px 40px #0005
-}
-button{
- border:1px solid #ffffff26;background:#ffffff10;
- color:#f8f5ef;padding:11px 16px;border-radius:12px;
- font-size:12px;letter-spacing:.03em;cursor:pointer
-}
-button.primary{
- background:#d4b98b;color:#1c1b19;
- border-color:#e7d1aa;font-weight:650
-}
-button:disabled{opacity:.45}
-#hint{
- position:absolute;right:clamp(16px,4vw,38px);
- bottom:32px;font-size:10px;letter-spacing:.12em;
- color:#eee9df99;text-align:right
-}
-#status{
- position:absolute;top:20px;right:24px;
- font-size:10px;letter-spacing:.12em;
- color:#e8d6b8aa;text-transform:uppercase
-}
-#loading{
- position:fixed;z-index:10;inset:0;
- display:grid;place-items:center;
- background:radial-gradient(ellipse at center,#26313a,#10151b);
- font-size:12px;letter-spacing:.2em;
- color:#e8d6b8;transition:opacity .5s;
- pointer-events:none
-}
-#loading.hide{opacity:0}
-#loading.error{
- color:#ffb5a9;letter-spacing:.08em;
- padding:25px;text-align:center
-}
-@media(max-width:600px){
- #hint{display:none}
- #controls{
-  width:calc(100% - 20px);
-  justify-content:center;gap:6px
- }
- button{padding:10px 11px;font-size:10px}
- #status{font-size:9px;top:18px;right:15px}
-}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030610;color:var(--ink);font-family:'Product Sans',Arial,sans-serif}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%}
+.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.25) 100%);z-index:2}
+.hud{position:fixed;z-index:5;left:16px;right:16px;top:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}
+.brand{font-size:12px;letter-spacing:.22em;color:#dcecff;text-shadow:0 0 18px #6aaeff}
+.status{font-size:11px;letter-spacing:.14em;color:#a8c6e9;text-align:right}
+.panel{position:fixed;z-index:6;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(620px,calc(100% - 24px));padding:13px;border:1px solid rgba(194,222,255,.2);border-radius:22px;background:rgba(5,11,24,.68);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);box-shadow:0 18px 60px #0008,inset 0 1px #ffffff18}
+.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+button,select,input{font:inherit}
+.control{border:1px solid rgba(205,229,255,.24);border-radius:14px;background:linear-gradient(145deg,rgba(255,255,255,.15),rgba(125,174,255,.045));color:#f3f8ff;padding:10px 13px;min-height:40px;box-shadow:inset 0 1px #ffffff24,0 5px 18px #0005;cursor:pointer}
+.control.primary{background:linear-gradient(135deg,rgba(67,145,255,.42),rgba(117,89,255,.2));border-color:#8fc4ff80}
+.control:disabled{opacity:.42;cursor:default}
+.settings{display:flex;align-items:center;gap:9px;margin-top:10px;color:#c0cce0;font-size:11px}
+.settings input{flex:1;min-width:90px;accent-color:#8ac7ff}
+#durationLabel{min-width:48px;text-align:right;font-variant-numeric:tabular-nums}
+.progress{height:3px;border-radius:10px;background:#ffffff17;margin-top:10px;overflow:hidden}
+#progressBar{height:100%;width:0;background:linear-gradient(90deg,#68baff,#c2a4ff);box-shadow:0 0 12px #6dbdff;transform-origin:left}
+.hint{font-size:10px;color:#8e9db5;margin-top:8px;text-align:center;letter-spacing:.04em}
+#message{position:fixed;z-index:7;top:54px;left:50%;transform:translateX(-50%);font-size:11px;color:#d5e8ff;background:#091326a8;border:1px solid #9ccaff30;padding:7px 12px;border-radius:20px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+#message.show{opacity:1}
+@media(max-width:480px){.hud{top:10px;left:12px;right:12px}.brand{font-size:10px}.status{font-size:9px}.panel{padding:10px;border-radius:18px}.control{padding:9px 10px;font-size:12px}.settings{font-size:10px}}
 </style>
 </head>
-
 <body>
-
-<div id="loading">PREPARANDO LA VISITA 3D…</div>
-
-<div id="hud">
- <div id="top">
-  <div id="eyebrow">PROPIEDAD · TOUR VIRTUAL</div>
-  <h1>Salón contemporáneo</h1>
-  <div id="sub">Diseño cálido · Luz natural · Detalles seleccionados</div>
- </div>
-
- <div id="status">RECORRIDO 3D · OPTIMIZADO</div>
-
- <div id="controls">
-  <button class="primary" id="play">↻ Reproducir recorrido</button>
-  <button id="record">● Grabar vídeo</button>
-  <button id="reset">Reiniciar</button>
- </div>
-
- <div id="hint">
-  MUEVE EL RATÓN PARA EXPLORAR<br>
-  ARRASTRA PARA GIRAR · RUEDA PARA ZOOM
- </div>
+<div id="stage"></div><div class="vignette"></div>
+<div class="hud"><div class="brand">ORACLE SYSTEM&nbsp; / &nbsp;MAIN MENU</div><div class="status" id="status">ESCENA 3D · PREPARADA</div></div>
+<div id="message"></div>
+<div class="panel">
+  <div class="controls">
+    <button class="control primary" id="tourBtn">▶ Iniciar recorrido</button>
+    <button class="control" id="recordBtn">● Grabar vídeo</button>
+    <button class="control" id="resetBtn">↺ Reiniciar</button>
+  </div>
+  <div class="settings"><label for="duration">Duración</label><input id="duration" type="range" min="8" max="45" step="1" value="18"><span id="durationLabel">18 s</span><span id="recState">LISTO</span></div>
+  <div class="progress"><div id="progressBar"></div></div>
+  <div class="hint">La grabación captura únicamente la escena 3D · WebM listo para convertir a MP4</div>
 </div>
-
 <script type="module">
-
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js';
 
-const loading=document.getElementById('loading');
-const isMobile=/Android|iPhone|iPad/i.test(navigator.userAgent);
+const stage=document.getElementById('stage');
+const statusEl=document.getElementById('status');
+const messageEl=document.getElementById('message');
+const tourBtn=document.getElementById('tourBtn');
+const recordBtn=document.getElementById('recordBtn');
+const resetBtn=document.getElementById('resetBtn');
+const durationInput=document.getElementById('duration');
+const durationLabel=document.getElementById('durationLabel');
+const progressBar=document.getElementById('progressBar');
+const recState=document.getElementById('recState');
 
-try{
-
-// ==================================================
-// CONFIGURACIÓN DEL MOTOR 3D
-// ==================================================
-
-const scene=new THREE.Scene();
-
-scene.background=new THREE.Color(0x9da8aa);
-scene.fog=new THREE.Fog(0x9da8aa,17,34);
-
-const camera=new THREE.PerspectiveCamera(
- 48,innerWidth/innerHeight,.1,100
-);
-
-camera.position.set(0,1.62,8.2);
-
-const renderer=new THREE.WebGLRenderer({
- antialias:!isMobile,
- alpha:false,
- powerPreference:'high-performance',
- preserveDrawingBuffer:false
-});
-
-renderer.setPixelRatio(
- Math.min(window.devicePixelRatio,isMobile?1.25:1.75)
-);
-
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.setSize(innerWidth,innerHeight);
-
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFShadowMap;
-
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.15;
+renderer.toneMappingExposure=1.18;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
 
-document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x030611);
+scene.fog=new THREE.FogExp2(0x030611,.018);
+const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,100);
+camera.position.set(-10,3.8,23);
+const target=new THREE.Vector3(0,-.2,0);
 
-// ==================================================
-// MATERIALES
-// ==================================================
+scene.add(new THREE.AmbientLight(0x9ebcff,.72));
+const key=new THREE.PointLight(0x72baff,105,38,2);key.position.set(-5,7,8);scene.add(key);
+const rim=new THREE.PointLight(0x8c62ff,95,34,2);rim.position.set(7,2,-5);scene.add(rim);
+const low=new THREE.PointLight(0x1a8dff,55,25,2);low.position.set(-2,-7,3);scene.add(low);
 
-const mat=(color,rough=.7,metal=0)=>new THREE.MeshStandardMaterial({
- color,roughness:rough,metalness:metal
+const bg=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshBasicMaterial({color:0x050916}));
+bg.position.z=-12;scene.add(bg);
+
+// Colores ambientales difuminados, similares al fondo original de Oracle.
+function glowTexture(color){
+ const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+ const g=x.createRadialGradient(128,128,3,128,128,128);g.addColorStop(0,color);g.addColorStop(1,'rgba(0,0,0,0)');
+ x.fillStyle=g;x.fillRect(0,0,256,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+const glows=[
+ {x:-7,y:4,z:-5,s:12,c:'rgba(115,20,90,.5)'},
+ {x:7,y:-3,z:-6,s:14,c:'rgba(20,75,180,.55)'},
+ {x:0,y:7,z:-7,s:12,c:'rgba(10,130,130,.3)'}
+];
+glows.forEach(g=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture(g.c),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));m.position.set(g.x,g.y,g.z);m.scale.set(g.s,g.s,1);scene.add(m)});
+
+// Partículas discretas para dar profundidad espacial.
+const dustGeo=new THREE.BufferGeometry(),dust=[];
+for(let i=0;i<260;i++)dust.push((Math.random()-.5)*34,(Math.random()-.5)*24,-10-Math.random()*25);
+dustGeo.setAttribute('position',new THREE.Float32BufferAttribute(dust,3));
+const dustMat=new THREE.PointsMaterial({color:0x9bcaff,size:.035,transparent:true,opacity:.48,depthWrite:false});
+const dustPoints=new THREE.Points(dustGeo,dustMat);scene.add(dustPoints);
+
+// Placa vertical de fondo y marco luminoso.
+const panelShape=new THREE.Shape();panelShape.moveTo(-3.25,5.65);panelShape.lineTo(3.25,5.65);panelShape.lineTo(3.25,-5.65);panelShape.lineTo(-3.25,-5.65);panelShape.closePath();
+const panelGeo=new THREE.ShapeGeometry(panelShape);
+const backPanel=new THREE.Mesh(panelGeo,new THREE.MeshPhysicalMaterial({color:0x14223c,transparent:true,opacity:.25,roughness:.32,metalness:.22,side:THREE.DoubleSide}));
+backPanel.position.set(0,0,-.65);scene.add(backPanel);
+const framePts=[new THREE.Vector3(-3.25,5.65,-.58),new THREE.Vector3(3.25,5.65,-.58),new THREE.Vector3(3.25,-5.65,-.58),new THREE.Vector3(-3.25,-5.65,-.58),new THREE.Vector3(-3.25,5.65,-.58)];
+const frame=new THREE.Line(new THREE.BufferGeometry().setFromPoints(framePts),new THREE.LineBasicMaterial({color:0x75bfff,transparent:true,opacity:.38}));scene.add(frame);
+
+function roundedShape(w,h,r){
+ const s=new THREE.Shape(),x=-w/2,y=-h/2;
+ s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);
+ s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+ s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);
+ s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s;
+}
+function labelTexture(text){
+ const c=document.createElement('canvas');c.width=1024;c.height=256;const x=c.getContext('2d');
+ x.clearRect(0,0,c.width,c.height);x.textAlign='center';x.textBaseline='middle';
+ let size=text.length>20?54:text.length>15?62:72;x.font=`600 ${size}px "Product Sans",Arial,sans-serif`;
+ x.shadowColor='rgba(120,190,255,.8)';x.shadowBlur=18;x.fillStyle='#f5f9ff';x.fillText(text,512,128,940);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;
+}
+const menu=[
+ ['Archivador','https://oraclefile.netlify.app'],
+ ['Biblioteca Musical','https://oraclewebmusic.netlify.app'],
+ ['Cartas Illuminati','https://drive.google.com/file/d/1P93nB39tM1GJtr6rGmaUYA4bIkFfrY0w/view'],
+ ['Cine','https://oraclewebcinema.netlify.app'],
+ ['Galería 3D','https://oraclewebgallery.netlify.app'],
+ ['Gráfica de tránsitos','https://oracleweb-gvtransit.netlify.app'],
+ ['Grupo Venus','https://grupovenus.com'],
+ ['Instagram Oracle','https://www.instagram.com/oracle.quantum.ai'],
+ ['Noticias alternativas','https://mysteryplanet.com.ar/site/?'],
+ ['ORACLE API','https://oraclewebapi.netlify.app'],
+ ['Podcast','https://oraclewebpodcast.netlify.app']
+];
+const buttons=[];
+menu.forEach(([label,url],i)=>{
+ const y=4.72-i*.94;
+ const group=new THREE.Group();group.position.set(0,y,0);scene.add(group);
+ const shape=roundedShape(4.75,.68,.18);
+ const geo=new THREE.ExtrudeGeometry(shape,{depth:.22,bevelEnabled:true,bevelSegments:4,steps:1,bevelSize:.075,bevelThickness:.065,curveSegments:12});
+ geo.computeVertexNormals();
+ const glass=new THREE.MeshPhysicalMaterial({color:new THREE.Color().setHSL(.57+i*.012,.42,.48),metalness:.16,roughness:.16,transmission:.24,thickness:.42,ior:1.36,clearcoat:1,clearcoatRoughness:.08,transparent:true,opacity:.88});
+ const slab=new THREE.Mesh(geo,glass);slab.position.z=.12;slab.castShadow=true;slab.receiveShadow=true;group.add(slab);
+ const face=new THREE.Mesh(new THREE.ShapeGeometry(shape),new THREE.MeshPhysicalMaterial({color:0x9ecfff,transparent:true,opacity:.095,metalness:.18,roughness:.1,clearcoat:1,side:THREE.DoubleSide,depthWrite:false}));
+ face.position.z=.405;group.add(face);
+ const outline=new THREE.Line(new THREE.BufferGeometry().setFromPoints([...shape.getPoints(64).map(p=>new THREE.Vector3(p.x,p.y,.43)),new THREE.Vector3(shape.getPoints(64)[0].x,shape.getPoints(64)[0].y,.43)]),new THREE.LineBasicMaterial({color:0x9bd6ff,transparent:true,opacity:.75}));
+ group.add(outline);
+ const textMat=new THREE.MeshBasicMaterial({map:labelTexture(label),transparent:true,depthWrite:false,toneMapped:false});
+ const textPlane=new THREE.Mesh(new THREE.PlaneGeometry(4.15,.53),textMat);textPlane.position.set(0,0,.445);group.add(textPlane);
+ const halo=new THREE.PointLight(i%2?0x4b9dff:0x9c83ff,1.5,3,2);halo.position.set(0,0,.65);group.add(halo);
+ group.userData={baseY:y,phase:i*.62};
+ buttons.push({group,slab,label,url,baseY:y,phase:i*.62});
 });
 
-const cream=mat(0xe8e1d5);
-const wall=mat(0xd9d2c6);
-const wood=mat(0x8b6243,.42);
-const oak=mat(0xb78b5d,.45);
-const dark=mat(0x24272a,.3);
-const fabric=mat(0xb8aa98,.95);
-const fabric2=mat(0xddd4c7,.95);
-const black=mat(0x111820,.25);
-const leaf=mat(0x416b4a,.8);
-const gold=mat(0xb08a50,.28,.72);
-
-// ==================================================
-// FUNCIONES DE CONSTRUCCIÓN
-// ==================================================
-
-function box(name,w,h,d,x,y,z,material,cast=true,receive=true){
- const m=new THREE.Mesh(
-  new THREE.BoxGeometry(w,h,d),material
- );
- m.name=name;
- m.position.set(x,y,z);
- m.castShadow=cast;
- m.receiveShadow=receive;
- scene.add(m);
- return m;
+// Title above menu, floating in the scene.
+function titleTexture(){
+ const c=document.createElement('canvas');c.width=1200;c.height=220;const x=c.getContext('2d');
+ x.textAlign='center';x.textBaseline='middle';x.font='600 104px "Product Sans",Arial,sans-serif';x.fillStyle='#e9f4ff';x.shadowColor='#68baff';x.shadowBlur=26;x.fillText('MAIN MENU',600,110);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
 }
-
-function cyl(name,rt,rb,h,x,y,z,material,seg=32){
- const m=new THREE.Mesh(
-  new THREE.CylinderGeometry(rt,rb,h,seg),material
- );
- m.name=name;
- m.position.set(x,y,z);
- m.castShadow=true;
- m.receiveShadow=true;
- scene.add(m);
- return m;
-}
-
-// ==================================================
-// HABITACIÓN
-// ==================================================
-
-box('Suelo de roble',10,.16,7,0,-.08,0,wood);
-
-box('Pared del fondo',10,3.25,.16,0,1.62,-3.58,wall);
-box('Pared izquierda',.16,3.25,7,-5,1.62,0,wall);
-box('Pared derecha',.16,3.25,7,5,1.62,0,wall);
-
-box('Frontal izquierdo',3.9,3.25,.16,-3.05,1.62,3.58,wall);
-box('Frontal derecho',3.9,3.25,.16,3.05,1.62,3.58,wall);
-box('Dintel entrada',2.2,.55,.16,0,3.0,3.58,wall);
-
-// Rodapiés
-
-box('Rodapié fondo',9.7,.13,.08,0,.08,-3.46,oak,false);
-box('Rodapié izquierda',.08,.13,6.8,-4.88,.08,0,oak,false);
-box('Rodapié derecha',.08,.13,6.8,4.88,.08,0,oak,false);
-
-// ==================================================
-// VENTANAL
-// ==================================================
-
-const glassWindow=new THREE.MeshPhysicalMaterial({
- color:0xc9e0e7,
- roughness:.15,
- metalness:0,
- transmission:.35,
- thickness:.04
-});
-
-box('Cristal ventana',3.2,1.65,.035,0,2.02,-3.47,glassWindow,false,false);
-
-for(const x of [-1.65,0,1.65]){
- box('Marco ventana vertical',.07,1.8,.08,x,2.02,-3.39,oak,false);
-}
-
-box('Marco ventana superior',3.4,.07,.08,0,2.91,-3.39,oak,false);
-box('Marco ventana inferior',3.4,.07,.08,0,1.13,-3.39,oak,false);
-
-// Cortinas
-
-const curtain=mat(0xc5b9a8,.98);
-
-for(const x of [-2.0,2.0]){
- const c=box('Cortina',.42,2.05,.12,x,2.0,-3.22,curtain,false);
- c.rotation.z=x<0?-.025:.025;
-}
-
-// ==================================================
-// ALFOMBRA
-// ==================================================
-
-box('Alfombra',4.5,.035,3.0,0,.015,.15,mat(0xd2c8b8,1),false);
-
-// ==================================================
-// SOFÁ
-// ==================================================
-
-box('Sofá base',3.35,.42,1.05,0,.36,-2.35,fabric);
-box('Respaldo sofá',3.35,.92,.32,0,.94,-2.78,fabric);
-
-for(const x of [-1.62,1.62]){
- box('Brazo sofá',.38,.72,1.05,x,.68,-2.35,fabric2);
-}
-
-for(const x of [-1.0,0,1.0]){
- const p=box('Cojín respaldo',.88,.63,.18,x,1.05,-2.56,fabric2);
- p.rotation.z=x===0?0:(x<0?-.04:.04);
-
- box('Cojín asiento',.94,.13,.82,x,.65,-2.22,fabric2);
-}
-
-// ==================================================
-// MUEBLE DE TELEVISIÓN
-// ==================================================
-
-box('Mueble TV bajo',.55,.52,2.5,-4.48,.34,-.85,oak);
-
-for(let i=0;i<3;i++){
- box('Frente cajón',.025,.12,.68,-4.18,.25,-1.55+i*.68,wood,false);
-}
-
-box('Televisor',.10,1.25,2.25,-4.12,1.55,-.85,black,false);
-
-const screenMat=new THREE.MeshBasicMaterial({
- color:0x172532
-});
-
-box('Pantalla encendida',.012,1.13,2.12,-4.055,1.55,-.85,screenMat,false,false);
-
-// ==================================================
-// MESA DE CENTRO
-// ==================================================
-
-box('Mesa centro tablero',2.0,.12,1.05,0,.62,.15,oak);
-
-for(const x of [-.82,.82]){
- for(const z of [-.25,.55]){
-  box('Pata mesa',.09,.58,.09,x,.30,z,dark);
- }
-}
-
-// ==================================================
-// SILLAS
-// ==================================================
-
-function chair(x,z,rot=0){
-
- const g=new THREE.Group();
- g.position.set(x,0,z);
- g.rotation.y=rot;
- scene.add(g);
-
- const seat=new THREE.Mesh(
-  new THREE.BoxGeometry(.9,.14,.82),fabric2
- );
- seat.position.y=.62;
- seat.castShadow=true;
- g.add(seat);
-
- const back=new THREE.Mesh(
-  new THREE.BoxGeometry(.9,.9,.13),fabric2
- );
- back.position.set(0,1.08,-.34);
- back.castShadow=true;
- g.add(back);
-
- for(const sx of [-.36,.36]){
-  for(const sz of [-.29,.29]){
-   const leg=new THREE.Mesh(
-    new THREE.BoxGeometry(.07,.6,.07),wood
-   );
-   leg.position.set(sx,.3,sz);
-   leg.castShadow=true;
-   g.add(leg);
-  }
- }
-}
-
-chair(-2.9,.55,.35);
-chair(2.8,.45,-.35);
-
-// ==================================================
-// LÁMPARA DE PIE
-// ==================================================
-
-cyl('Base lámpara',.32,.32,.08,3.9,.06,-1.65,dark);
-cyl('Pie lámpara',.035,.035,1.65,3.9,.9,-1.65,gold,16);
-
-const shade=new THREE.Mesh(
- new THREE.CylinderGeometry(.38,.55,.48,24,1,true),
- mat(0xe8d9bb,.55)
-);
-
-shade.position.set(3.9,1.95,-1.65);
-shade.castShadow=true;
-scene.add(shade);
-
-const lamp=new THREE.PointLight(0xffd9a1,25,5,2);
-lamp.position.set(3.9,1.8,-1.65);
-scene.add(lamp);
-
-// ==================================================
-// LÁMPARA DE TECHO
-// ==================================================
-
-cyl('Florón techo',.16,.16,.07,0,3.18,0,dark);
-cyl('Cable techo',.018,.018,.5,0,2.9,0,dark,12);
-
-const ceiling=new THREE.Mesh(
- new THREE.SphereGeometry(.28,16,12,0,Math.PI*2,0,Math.PI/2),
- mat(0xf1dfb8,.3)
-);
-
-ceiling.position.set(0,2.64,0);
-scene.add(ceiling);
-
-const ceilingLight=new THREE.PointLight(0xffe3bd,35,8,2);
-ceilingLight.position.set(0,2.6,0);
-scene.add(ceilingLight);
-
-// ==================================================
-// PLANTA DECORATIVA
-// ==================================================
-
-cyl('Maceta',.34,.27,.48,-3.65,.24,-2.65,mat(0x9c7557,.85));
-
-for(let i=0;i<9;i++){
-
- const a=i*Math.PI*2/9;
-
- const stem=new THREE.Mesh(
-  new THREE.CylinderGeometry(.018,.025,.85,8),
-  mat(0x426044)
- );
-
- stem.position.set(
-  -3.65+Math.cos(a)*.12,
-  .88,
-  -2.65+Math.sin(a)*.12
- );
-
- stem.rotation.z=Math.cos(a)*.38;
- stem.rotation.x=Math.sin(a)*.38;
- scene.add(stem);
-
- const l=new THREE.Mesh(
-  new THREE.SphereGeometry(.13,12,8),leaf
- );
-
- l.scale.set(.65,1.8,.35);
-
- l.position.set(
-  -3.65+Math.cos(a)*.32,
-  1.25+Math.sin(i*2)*.18,
-  -2.65+Math.sin(a)*.32
- );
-
- scene.add(l);
-}
-
-// ==================================================
-// DECORACIÓN DE MESA
-// ==================================================
-
-box('Libro inferior',.52,.055,.36,-.62,.72,.12,mat(0x596a70),false);
-box('Libro superior',.48,.05,.34,-.60,.77,.12,mat(0xd6c6a9),false);
-
-cyl('Jarrón cerámico',.13,.19,.36,.63,.86,.12,mat(0x9caaa5,.22),24);
-
-// ==================================================
-// ESCULTURA DE CRISTAL
-// ==================================================
-
-const crystalMat=new THREE.MeshPhysicalMaterial({
-
- color:0xe4f7ff,
- metalness:0,
- roughness:.035,
-
- transmission:isMobile?.65:1,
- thickness:.8,
- ior:1.52,
-
- clearcoat:1,
- clearcoatRoughness:.025,
-
- envMapIntensity:1.5
-
-});
-
-const crystal=new THREE.Mesh(
- new THREE.IcosahedronGeometry(.38,1),
- crystalMat
-);
-
-crystal.name='Escultura cristalina';
-crystal.position.set(.08,.99,.12);
-crystal.scale.set(.78,1.35,.72);
-crystal.rotation.set(.18,.35,.12);
-crystal.castShadow=!isMobile;
-scene.add(crystal);
-
-// Núcleo interior
-
-const innerMat=new THREE.MeshPhysicalMaterial({
- color:0xb9eaff,
- metalness:.18,
- roughness:.08,
- transmission:isMobile?.15:.35,
- thickness:.5,
- ior:1.6,
- clearcoat:1,
- emissive:0x18334a,
- emissiveIntensity:.25
-});
-
-const inner=new THREE.Mesh(
- new THREE.OctahedronGeometry(.19,0),
- innerMat
-);
-
-inner.position.copy(crystal.position);
-inner.position.y+=.02;
-inner.rotation.set(.4,.2,.2);
-scene.add(inner);
-
-cyl('Base escultura',.23,.23,.045,.08,.705,.12,gold,32);
-
-// ==================================================
-// ILUMINACIÓN NATURAL
-// ==================================================
-
-const sun=new THREE.DirectionalLight(0xffe6c4,3.1);
-
-sun.position.set(-3.5,6,2.5);
-sun.castShadow=true;
-
-sun.shadow.mapSize.set(
- isMobile?1024:1536,
- isMobile?1024:1536
-);
-
-sun.shadow.camera.left=-8;
-sun.shadow.camera.right=8;
-sun.shadow.camera.top=8;
-sun.shadow.camera.bottom=-8;
-
-sun.shadow.bias=-.0002;
-scene.add(sun);
-
-scene.add(new THREE.AmbientLight(0xffffff,.48));
-
-// ==================================================
-// CUADRO DECORATIVO
-// ==================================================
-
-box('Cuadro marco',.08,1.05,1.35,4.88,1.95,.1,wood,false);
-box('Lámina cuadro',.025,.91,1.21,4.82,1.95,.1,mat(0xc9bba6),false);
-
-// ==================================================
-// CÁMARA Y RECORRIDO
-// ==================================================
-
-const start={
- p:new THREE.Vector3(0,1.62,8.2),
- t:new THREE.Vector3(0,1.35,-1.1)
-};
-
-const end={
- p:new THREE.Vector3(.15,1.55,.65),
- t:new THREE.Vector3(.05,1.05,-.1)
-};
-
-let playing=false;
-let playStart=0;
-let manual=false;
-let drag=false;
-let lastX=0,lastY=0;
-let yaw=0,pitch=0;
-
-const duration=12500;
-
-function ease(t){
- return t<.5
-  ?4*t*t*t
-  :1-Math.pow(-2*t+2,3)/2;
-}
-
-function setTour(t){
-
- const e=ease(Math.max(0,Math.min(1,t)));
-
- camera.position.lerpVectors(start.p,end.p,e);
-
- const target=new THREE.Vector3().lerpVectors(
-  start.t,end.t,e
- );
-
+const title=new THREE.Mesh(new THREE.PlaneGeometry(5.8,1.05),new THREE.MeshBasicMaterial({map:titleTexture(),transparent:true,depthWrite:false,toneMapped:false}));
+title.position.set(0,5.72,.05);scene.add(title);
+
+// Control de cámara basado en tiempo: independiente de los FPS.
+const startCam=new THREE.Vector3(-10,3.8,23),startLook=new THREE.Vector3(0,-.2,0);
+const endCam=new THREE.Vector3(-3.25,.55,14.2),endLook=new THREE.Vector3(0,-.2,0);
+let playing=false,tourStart=0,tourDuration=18000,recording=false,recorder=null,chunks=[];
+let lastFrame=0;
+function ease(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}
+function setCamera(p){
+ const e=ease(p);
+ camera.position.lerpVectors(startCam,endCam,e);
+ target.lerpVectors(startLook,endLook,e);
  camera.lookAt(target);
-
- if(t>.48){
-  const focus=Math.min(1,(t-.48)/.52);
-  camera.position.x+=Math.sin(focus*Math.PI)*.18;
- }
+ // ligera aproximación lateral para revelar grosor de las placas
+ camera.rotation.z=Math.sin(e*Math.PI)*-.012;
 }
-
-setTour(0);
-
-// ==================================================
-// CONTROLES
-// ==================================================
-
-const playBtn=document.getElementById('play');
-const recordBtn=document.getElementById('record');
-
-function playTour(){
- manual=false;
- playing=true;
- playStart=performance.now();
- playBtn.textContent='Ⅱ Pausar recorrido';
+function resetScene(){
+ playing=false;setCamera(0);progressBar.style.width='0%';statusEl.textContent='ESCENA 3D · PREPARADA';
+ tourBtn.disabled=false;tourBtn.textContent='▶ Iniciar recorrido';
 }
+function startTour(){
+ tourDuration=Number(durationInput.value)*1000;
+ playing=true;tourStart=performance.now();setCamera(0);
+ tourBtn.disabled=true;tourBtn.textContent='RECORRIDO EN CURSO';
+ statusEl.textContent='ATERRIZAJE EN ORACLE';
+}
+function showMessage(text){messageEl.textContent=text;messageEl.classList.add('show');setTimeout(()=>messageEl.classList.remove('show'),2600)}
+function chooseMime(){
+ const types=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+ return types.find(t=>MediaRecorder.isTypeSupported(t))||'';
+}
+function startRecording(){
+ if(!('MediaRecorder' in window)){showMessage('Este navegador no admite MediaRecorder');return}
+ chunks=[];const stream=renderer.domElement.captureStream(30);const mime=chooseMime();
+ try{recorder=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:12000000}:undefined)}
+ catch(e){showMessage('No se pudo iniciar la grabación');return}
+ recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+ recorder.onstop=()=>{
+   const blob=new Blob(chunks,{type:recorder.mimeType||'video/webm'});
+   const url=URL.createObjectURL(blob);const a=document.createElement('a');
+   a.href=url;a.download='oracle-recorrido-3d.webm';document.body.appendChild(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),60000);
+   recording=false;recState.textContent='GUARDADO';recordBtn.disabled=false;recordBtn.textContent='● Grabar vídeo';
+   showMessage('Grabación WebM descargada');
+ };
+ recorder.start(250);recording=true;recState.textContent='GRABANDO';recordBtn.disabled=true;recordBtn.textContent='● Grabando…';
+ startTour();
+}
+tourBtn.addEventListener('click',startTour);
+recordBtn.addEventListener('click',startRecording);
+resetBtn.addEventListener('click',()=>{if(recording)return;resetScene();});
+durationInput.addEventListener('input',()=>durationLabel.textContent=durationInput.value+' s');
+durationLabel.textContent=durationInput.value+' s';
 
-playBtn.onclick=()=>{
-
- if(playing){
-  playing=false;
-  playBtn.textContent='↻ Continuar recorrido';
- }else{
-  playTour();
- }
-};
-
-document.getElementById('reset').onclick=()=>{
-
- playing=false;
- manual=false;
- pitch=0;
- yaw=0;
-
- setTour(0);
-
- playBtn.textContent='↻ Reproducir recorrido';
-};
-
-// Explorar con el dedo o ratón
-
-renderer.domElement.addEventListener('pointerdown',e=>{
-
- drag=true;
- manual=true;
- playing=false;
-
- const direction=new THREE.Vector3();
- camera.getWorldDirection(direction);
-
- yaw=Math.atan2(-direction.x,-direction.z);
- pitch=Math.asin(direction.y);
-
- lastX=e.clientX;
- lastY=e.clientY;
-
- renderer.domElement.setPointerCapture(e.pointerId);
-});
-
-renderer.domElement.addEventListener('pointermove',e=>{
-
- if(!drag)return;
-
- const dx=e.clientX-lastX;
- const dy=e.clientY-lastY;
-
- lastX=e.clientX;
- lastY=e.clientY;
-
- yaw-=dx*.004;
- pitch=Math.max(-.65,Math.min(.65,pitch+dy*.003));
-
- camera.rotation.order='YXZ';
- camera.rotation.y=yaw;
- camera.rotation.x=pitch;
-});
-
-renderer.domElement.addEventListener('pointerup',()=>{
- drag=false;
-});
-
-renderer.domElement.addEventListener('pointercancel',()=>{
- drag=false;
-});
-
-// Zoom
-
-renderer.domElement.addEventListener('wheel',e=>{
-
- manual=true;
-
- camera.position.z=Math.max(
-  -1,
-  Math.min(8,camera.position.z+e.deltaY*.003)
- );
-
-},{passive:true});
-
-// ==================================================
-// GRABACIÓN DE VÍDEO
-// ==================================================
-
-let recorder=null;
-let chunks=[];
-
-recordBtn.onclick=()=>{
-
- if(recorder&&recorder.state==='recording'){
-  recorder.stop();
-  return;
- }
-
- if(!renderer.domElement.captureStream||!window.MediaRecorder){
-  alert('La grabación no está disponible en este navegador.');
-  return;
- }
-
- manual=false;
- playing=false;
-
- setTour(0);
-
- chunks=[];
-
- const stream=renderer.domElement.captureStream(30);
-
- let opts={mimeType:'video/webm;codecs=vp9'};
-
- if(!MediaRecorder.isTypeSupported(opts.mimeType)){
-  opts={mimeType:'video/webm'};
- }
-
- try{
-
-  recorder=new MediaRecorder(stream,opts);
-
-  recorder.ondataavailable=e=>{
-   if(e.data.size)chunks.push(e.data);
-  };
-
-  recorder.onstop=()=>{
-
-   const blob=new Blob(chunks,{type:'video/webm'});
-   const url=URL.createObjectURL(blob);
-
-   const a=document.createElement('a');
-   a.href=url;
-   a.download='visita-salon-3d.webm';
-   a.click();
-
-   setTimeout(()=>URL.revokeObjectURL(url),5000);
-
-   stream.getTracks().forEach(track=>track.stop());
-
-   recordBtn.textContent='● Grabar vídeo';
-   playBtn.textContent='↻ Reproducir recorrido';
-  };
-
-  recorder.start();
-
-  recordBtn.textContent='■ Detener y guardar';
-
-  playTour();
-
-  const stopAt=performance.now()+duration+300;
-
-  const check=()=>{
-
-   if(!recorder||recorder.state!=='recording')return;
-
-   if(performance.now()>=stopAt){
-    recorder.stop();
-   }else{
-    requestAnimationFrame(check);
-   }
-  };
-
-  requestAnimationFrame(check);
-
- }catch(error){
-
-  console.error(error);
-  alert('No se ha podido iniciar la grabación.');
- }
-};
-
-// ==================================================
-// MOTOR DE ANIMACIÓN
-// ==================================================
-
+const clock=new THREE.Clock();
 function animate(now){
-
  requestAnimationFrame(animate);
-
+ const elapsed=clock.getElapsedTime();
+ buttons.forEach(b=>{
+   b.group.position.y=b.baseY+Math.sin(elapsed*1.15+b.phase)*.045;
+   b.group.rotation.y=Math.sin(elapsed*.55+b.phase)*.018;
+   b.group.rotation.x=Math.cos(elapsed*.7+b.phase)*.009;
+   b.slab.material.emissive=new THREE.Color().setHSL(.56+Math.sin(elapsed*.35+b.phase)*.025,.45,.035);
+ });
+ dustPoints.rotation.y=elapsed*.004;dustPoints.rotation.x=Math.sin(elapsed*.08)*.012;
+ glows.forEach((g,i)=>{});
  if(playing){
-
-  const t=(now-playStart)/duration;
-
-  setTour(t);
-
-  if(t>=1){
-   playing=false;
-   playBtn.textContent='↻ Repetir recorrido';
-  }
-
- }else if(!manual){
-
-  crystal.rotation.y+=.003;
-  inner.rotation.y-=.005;
+   const p=Math.min(1,(now-tourStart)/tourDuration);setCamera(p);
+   progressBar.style.width=(p*100)+'%';
+   if(p>=1){
+     playing=false;statusEl.textContent='RECORRIDO COMPLETADO';
+     tourBtn.disabled=false;tourBtn.textContent='▶ Repetir recorrido';
+     if(recording&&recorder&&recorder.state!=='inactive')recorder.stop();
+   }
  }
-
  renderer.render(scene,camera);
 }
-
-// ==================================================
-// REDIMENSIONAMIENTO
-// ==================================================
-
-window.addEventListener('resize',()=>{
-
- camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();
-
- renderer.setSize(innerWidth,innerHeight);
-
-});
-
-// ==================================================
-// INICIO
-// ==================================================
-
-// Primer renderizado: mostrar la habitación inmediatamente.
-// No se espera a generar mapas de entorno adicionales.
-
-renderer.render(scene,camera);
-
-loading.classList.add('hide');
-
 requestAnimationFrame(animate);
 
-}catch(error){
-
- console.error('Error inicializando la visita 3D:',error);
-
- loading.classList.remove('hide');
- loading.classList.add('error');
-
- loading.textContent=
-  'NO SE HA PODIDO INICIAR LA VISUALIZACIÓN 3D. '+
-  'Comprueba WebGL y la conexión a Internet.';
-
-}
-
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))}
+addEventListener('resize',resize);
+resetScene();
 </script>
 </body>
 </html>
