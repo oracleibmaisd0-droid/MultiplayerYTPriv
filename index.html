@@ -1,1 +1,143 @@
-<iframe width="560" height="315" src="https://www.youtube.com/embed/videoseries?si=Yfxku4THk5NO0t3A&amp;list=UUo1KVH5h57fqwYeupDaRUIA" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+
+<div id="ultimos-videos">
+  <div class="videos-grid" id="videos-grid">
+    Cargando últimos vídeos...
+  </div>
+</div>
+
+<style>
+#ultimos-videos {
+  width: 100%;
+  font-family: Arial, sans-serif;
+}
+
+.videos-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.video-card {
+  min-width: 0;
+  cursor: pointer;
+}
+
+.video-thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #111;
+}
+
+.video-thumb img,
+.video-thumb iframe {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 0;
+}
+
+.video-thumb .play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: white;
+  font-size: 35px;
+  text-shadow: 0 2px 8px #000;
+  background: #0002;
+}
+
+.video-title {
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: inherit;
+}
+
+.video-date {
+  font-size: 12px;
+  opacity: .65;
+  margin-top: 5px;
+}
+
+@media (max-width: 750px) {
+  .videos-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+</style>
+
+<script>
+const RSS_URL =
+  "https://www.youtube.com/feeds/videos.xml?channel_id=UCo1KVH5h57fqwYeupDaRUIA";
+
+const grid = document.getElementById("videos-grid");
+
+async function cargarVideos() {
+  try {
+    const url =
+      "https://api.rss2json.com/v1/api.json?rss_url=" +
+      encodeURIComponent(RSS_URL);
+
+    const respuesta = await fetch(url);
+    const datos = await respuesta.json();
+
+    if (datos.status !== "ok") {
+      throw new Error("No se pudo obtener el canal");
+    }
+
+    grid.innerHTML = "";
+
+    datos.items.slice(0, 5).forEach(video => {
+      const id = video.guid.match(
+        /yt:video:([a-zA-Z0-9_-]+)/
+      )?.[1] || video.link.match(
+        /(?:v=|youtu\.be\/|shorts\/)([a-zA-Z0-9_-]+)/
+      )?.[1];
+
+      if (!id) return;
+
+      const tarjeta = document.createElement("div");
+      tarjeta.className = "video-card";
+
+      tarjeta.innerHTML = `
+        <div class="video-thumb">
+          <img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg"
+               alt="${video.title.replace(/"/g, '&quot;')}"
+               loading="lazy">
+          <div class="play">▶</div>
+        </div>
+        <div class="video-title"></div>
+        <div class="video-date"></div>
+      `;
+
+      tarjeta.querySelector(".video-title").textContent =
+        video.title;
+
+      tarjeta.querySelector(".video-date").textContent =
+        new Date(video.pubDate).toLocaleDateString("es-ES");
+
+      tarjeta.addEventListener("click", () => {
+        tarjeta.querySelector(".video-thumb").innerHTML = `
+          <iframe
+            src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1"
+            allow="autoplay; encrypted-media; picture-in-picture"
+            allowfullscreen>
+          </iframe>
+        `;
+      });
+
+      grid.appendChild(tarjeta);
+    });
+
+  } catch (error) {
+    grid.textContent = "No se pudieron cargar los vídeos.";
+    console.error(error);
+  }
+}
+
+cargarVideos();
+</script>
